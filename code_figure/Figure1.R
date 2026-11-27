@@ -395,6 +395,14 @@ lmm_nes <- lmerTest::lmer(AUC_NES ~ lesion + (1|patient), data = meta_ll)
 
 p_lmm_mes <- summary(lmm_mes)$coefficients["lesion2", "Pr(>|t|)"]
 p_lmm_nes <- summary(lmm_nes)$coefficients["lesion2", "Pr(>|t|)"]
+n_pairs <- dplyr::n_distinct(df_scores$patient)
+
+fmt_p <- function(p) {
+  if (is.na(p)) return("p = NA")
+  if (p == 0) return("p < 2.2e-16")
+  if (p < 0.001) return(sprintf("p = %.2e", p))
+  sprintf("p = %.3g", p)
+}
 
 caption_mes <- sprintf("n=%d pairs\nLMM %s\nPaired t %s | Wilcoxon %s", 
                        n_pairs, fmt_p(p_lmm_mes), fmt_p(p_t_mes), fmt_p(p_wilcox_mes))
