@@ -987,17 +987,23 @@ if (file.exists("data/CnT/NC1.bw")) {
 }
 
 ## Figure 5H review: bulk ATAC accessibility around CEBPA Cut&Tag peaks---------
-if (Sys.which("bamCoverage") == "" || Sys.which("computeMatrix") == "") {
-  warning("deepTools not found; skipping Fig5H_review and Sup_Fig5H_review.")
+# Optional review panel. Missing peaks/BAMs or a failed deepTools call must not
+# abort Figure5.R before the Fig5A-F source tables are written.
+peak_path <- "data/CnT/NC1_peaks.narrowPeak"
+peak_bed <- "tmp/NC1_top20k_peaks.bed"
+erastin_bam <- "data/bulk_ATAC/Cleandata/Erastin/Erastin.bam"
+nc_bam <- "data/bulk_ATAC/Cleandata/NC/NC.bam"
+erastin_bw <- "tmp/Erastin.RPKM.bw"
+nc_bw <- "tmp/NC.RPKM.bw"
+matrix_path <- "tmp/CnT_peak_bulkATAC_profile.matrix.gz"
+.fig5h_ok <- Sys.which("bamCoverage") != "" &&
+  Sys.which("computeMatrix") != "" &&
+  file.exists(peak_path) &&
+  (file.exists(erastin_bw) || file.exists(erastin_bam)) &&
+  (file.exists(nc_bw) || file.exists(nc_bam))
+if (!.fig5h_ok) {
+  warning("Fig5H review inputs or deepTools missing; skipping Fig5H_review and Sup_Fig5H_review.")
 } else {
-  peak_path <- "data/CnT/NC1_peaks.narrowPeak"
-  peak_bed <- "tmp/NC1_top20k_peaks.bed"
-  erastin_bam <- "data/bulk_ATAC/Cleandata/Erastin/Erastin.bam"
-  nc_bam <- "data/bulk_ATAC/Cleandata/NC/NC.bam"
-  erastin_bw <- "tmp/Erastin.RPKM.bw"
-  nc_bw <- "tmp/NC.RPKM.bw"
-  matrix_path <- "tmp/CnT_peak_bulkATAC_profile.matrix.gz"
-  
   up_bp <- 1500
   down_bp <- 1500
   bin_size <- 10
@@ -1036,32 +1042,37 @@ if (Sys.which("bamCoverage") == "" || Sys.which("computeMatrix") == "") {
       shQuote(erastin_bam),
       shQuote(erastin_bw)
     )
-    stopifnot(system(cmd) == 0)
+    if (system(cmd) != 0) .fig5h_ok <- FALSE
   }
   
-  if (!file.exists(nc_bw)) {
+  if (.fig5h_ok && !file.exists(nc_bw)) {
     cmd <- sprintf(
       "bamCoverage -b %s -o %s --normalizeUsing RPKM --binSize 25 -p 8",
       shQuote(nc_bam),
       shQuote(nc_bw)
     )
-    stopifnot(system(cmd) == 0)
+    if (system(cmd) != 0) .fig5h_ok <- FALSE
   }
   
-  cmd <- sprintf(
-    paste(
-      "computeMatrix reference-point --referencePoint center",
-      "-R %s -S %s %s -a %d -b %d --skipZeros -p 8 -o %s"
-    ),
-    shQuote(peak_bed),
-    shQuote(erastin_bw),
-    shQuote(nc_bw),
-    up_bp,
-    down_bp,
-    shQuote(matrix_path)
-  )
-  stopifnot(system(cmd) == 0)
-  
+  if (.fig5h_ok) {
+    cmd <- sprintf(
+      paste(
+        "computeMatrix reference-point --referencePoint center",
+        "-R %s -S %s %s -a %d -b %d --binSize %d --skipZeros -p 8 -o %s"
+      ),
+      shQuote(peak_bed),
+      shQuote(erastin_bw),
+      shQuote(nc_bw),
+      up_bp,
+      down_bp,
+      bin_size,
+      shQuote(matrix_path)
+    )
+    if (system(cmd) != 0) .fig5h_ok <- FALSE
+  }
+  if (!.fig5h_ok) {
+    warning("Fig5H review command failed; skipping Fig5H_review and Sup_Fig5H_review.")
+  } else {
   mat_df <- read.table(
     gzfile(matrix_path),
     sep = "\t",
@@ -1168,6 +1179,7 @@ if (Sys.which("bamCoverage") == "" || Sys.which("computeMatrix") == "") {
   pdf("figures/Sup_Fig5H_review.pdf", height = 3.4, width = 4.0)
   print(p_overlay)
   dev.off()
+  }
 }
 
 write.table(net_plot, file = "tables/Fig5A.tsv", quote = F, sep = "\t")
