@@ -38,13 +38,7 @@ score_list <- readRDS("result/gene_list_Fig3A.rds")
 
 res <- topTags(et, n = Inf)$table %>%
   rownames_to_column("gene_id") %>%
-  left_join(count_data %>% select(gene_id, gene_name), by = "gene_id") %>% 
-  mutate(group = case_when(
-    gene_name %in% intersection ~ "SMF gene",
-    gene_name %in% interest_tf ~ "TF",
-    gene_name %in% c(score_list$Ferroptosis_neg, score_list$Ferroptosis_dual) ~ "Ferroptosis_related",
-    !gene_name %in% c(intersection, interest_tf, score_list$Ferroptosis_neg, score_list$Ferroptosis_dual) ~ "Other"
-  ))
+  left_join(count_data %>% select(gene_id, gene_name), by = "gene_id")
 
 erastin_induced_genes <- res %>%
   filter(FDR < 0.05 & logFC > 0) %>%

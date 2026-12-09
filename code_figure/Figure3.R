@@ -9,6 +9,8 @@ markers<-as.list(read_excel("reference/mmc2.xlsx", skip = 3))
 markers<-lapply(markers,function(x) na.omit(x))
 markers<-markers[!names(markers)%in%c("G1/S","G2/M")]
 BMDM_MG_markers <- readRDS("reference/BMDM_MG_markers.rds")
+library(msigdbr)
+hallmarks <- msigdbr(species = "Homo sapiens", category = "H")
 
 gene_list <- list(MES = markers$MES,
                   BMDM = BMDM_MG_markers$BMDM,
@@ -103,6 +105,9 @@ DimPlot(TAM, group.by = "position", cols = PositionColor, shuffle = T)
 DimPlot(TAM, group.by = "TAM_type")
 FeaturePlot(TAM,c("NUPR1"))
 dev.off()
+
+TAM$TAM_subtype <- "other TAMs"
+TAM$TAM_subtype[TAM$seurat_clusters == "1"] <- "S2 BMDM"
 
 # pie chart
 prop_data <- TAM@meta.data %>%
@@ -289,8 +294,6 @@ ggplot(plot_df, aes(x = pseudotime, y = score)) +
 dev.off()
 
 VlnPlot(TAM, c("S2","MP1","Ferroptosis_neg"), group.by = "seurat_clusters")
-TAM$TAM_subtype <- "other TAMs"
-TAM$TAM_subtype[TAM$seurat_clusters == "1"] <- "S2 BMDM"
 table(TAM$TAM_subtype, TAM$TAM_type)
 
 pdf("figures/Sup_Fig3F.pdf", height = 4, width = 4)
