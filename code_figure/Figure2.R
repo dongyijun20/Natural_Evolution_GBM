@@ -3,6 +3,10 @@ library(GSVA)
 merge <- readRDS("result/merged_withXHsample_harmony.rds")
 myeloid <- subset(merge, subset = cell_type == "Myeloid")
 SampleColor <- readRDS("color/SampleColor.rds")
+# Same palette as Figure1.R so this script can run without that session.
+if (!exists("GradeColor")) {
+  GradeColor <- c("younger" = "lightblue", "older" = "orange")
+}
 
 BMDM_MG_markers <- read_excel("reference/13059_2017_1362_MOESM5_ESM.xlsx")
 BMDM_MG_markers <- as.list(BMDM_MG_markers)
@@ -156,7 +160,8 @@ BMDM <- BMDM %>%
 DimPlot(BMDM, group.by = "seurat_clusters")
 DimPlot(BMDM, group.by = "grade")
 
-BMDM$subcluster <- paste0("S_", BMDM$seurat_clusters)
+# Seurat cluster ids are "0","1",...; later panels and saved RDS keys use S0..S4 (not S_0).
+BMDM$subcluster <- paste0("S", BMDM$seurat_clusters)
 DimPlot(BMDM, group.by = "subcluster")
 
 science_myeloid <- readRDS("reference/GSE278456_MyeloidSeurat.RDS")
@@ -306,8 +311,8 @@ dev.off()
 
 ## correlation in TCGA and CGGA dataset
 expression_TCGA <- readRDS("reference/TCGA/TCGA_GBM_expression_data.rds")
-fpkm_data_TCGA <- assay(expression_data, "fpkm_unstrand")
-rownames(fpkm_data_TCGA) <- rowData(expression_data)$gene_name
+fpkm_data_TCGA <- assay(expression_TCGA, "fpkm_unstrand")
+rownames(fpkm_data_TCGA) <- rowData(expression_TCGA)$gene_name
 
 fpkm_data_CGGA <- readRDS("reference/CGGA/CGGA_GBM_expression_data.rds")
 common_genes <- intersect(rownames(fpkm_data_TCGA), rownames(fpkm_data_CGGA))
@@ -315,7 +320,7 @@ expr_tcga_filtered <- fpkm_data_TCGA[common_genes, ]
 expr_cgga_filtered <- fpkm_data_CGGA[common_genes, ]
 combined_expr <- cbind(expr_tcga_filtered, expr_cgga_filtered)
 
-selected_genes <- intersect(marker_list$S2, rownames(combined_expr))
+selected_genes <- intersect(markers_list$S2, rownames(combined_expr))
 expr_subset <- combined_expr[selected_genes, ]
 cor_matrix <- cor(t(expr_subset), method = "pearson")
 
