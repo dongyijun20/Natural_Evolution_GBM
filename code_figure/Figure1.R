@@ -295,9 +295,22 @@ library(enrichplot)
 Idents(malignant) <- "grade"
 markers_malignant <- FindMarkers(malignant, ident.1 = "older",ident.2 = "younger", test.use = "wilcox")
 
+# Map SYMBOL -> ENTREZ by name. bitr() is not row-aligned with FindMarkers
+# (1-to-many mappings, unmapped genes, and no input-order guarantee), so a
+# positional drop of a hardcoded bitr row pairs logFC with the wrong IDs
+# and silently corrupts Fig1F GSEA.
+id_map <- bitr(
+  rownames(markers_malignant),
+  fromType = "SYMBOL",
+  toType = "ENTREZID",
+  OrgDb = org.Hs.eg.db,
+  drop = FALSE
+)
+id_map <- id_map[!duplicated(id_map$SYMBOL), , drop = FALSE]
 markers_malignant <- markers_malignant %>%
-  dplyr::mutate(gene = rownames(markers_malignant),
-                geneID = bitr(rownames(markers_malignant), fromType = "SYMBOL", toType = "ENTREZID", OrgDb = org.Hs.eg.db, drop = F)[-2251,2]
+  dplyr::mutate(
+    gene = rownames(markers_malignant),
+    geneID = id_map$ENTREZID[match(gene, id_map$SYMBOL)]
   )
 
 gene4enrich <- markers_malignant %>% 
