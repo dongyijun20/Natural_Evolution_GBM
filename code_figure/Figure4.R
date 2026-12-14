@@ -674,7 +674,7 @@ avg_data <- AverageExpression(GBM_intergrated_24_TAM,
                               slot = "data")$RNA %>% as.data.frame()
 
 # 2. Prepare Data for Plotting
-plot_data <- avg_exp %>% as.data.frame() %>% 
+plot_data <- avg_data %>% as.data.frame() %>% 
   rownames_to_column("gene") %>% 
   mutate(
     x_val = log2(responder + 1),
