@@ -19,7 +19,7 @@ gene_list <- list(MES = markers$MES,
                   Ferroptosis_pos = ferroptosis$positive,
                   Ferroptosis_dual = ferroptosis$dual)
 
-saveRDS(gene_list, file = "reference/gene_list_Fig3A.rds")
+saveRDS(gene_list, file = "result/gene_list_Fig3A.rds")
 
 ## Figure 3A: spatial transcriptomic analysis----------------
 library(paletteer)

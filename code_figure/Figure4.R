@@ -288,15 +288,18 @@ gseaplot2(ego, geneSetID = ego@result$ID[ego@result$Description == "negative reg
 dev.off()
 
 ## Figure 4D: Survival Analysis with CIBERSORTx Deconvolution---------
-fpkm_data_TCGA <- cbind(GeneSymbol = rownames(fpkm_data_TCGA), fpkm_data_TCGA)
-fpkm_data_TCGA <- fpkm_data_TCGA[!duplicated(rownames(fpkm_data_TCGA)),]
-dim(fpkm_data_TCGA)
+# Keep fpkm_data_TCGA numeric for later ssGSEA (Fig4F/G). cbind(GeneSymbol=...)
+# would coerce the whole matrix to character and abort gsva().
+fpkm_for_cibersort <- cbind(GeneSymbol = rownames(fpkm_data_TCGA), fpkm_data_TCGA)
+fpkm_for_cibersort <- fpkm_for_cibersort[!duplicated(rownames(fpkm_for_cibersort)),]
+dim(fpkm_for_cibersort)
 
-write.table(fpkm_data_TCGA, "reference/cybersort/bulk_expression.tsv", sep = "\t", row.names = FALSE, col.names = TRUE, quote = FALSE)
+write.table(fpkm_for_cibersort, "reference/cybersort/bulk_expression.tsv", sep = "\t", row.names = FALSE, col.names = TRUE, quote = FALSE)
 
-# Save single-cell reference matrix 
+# Save single-cell reference matrix
 malignant <- readRDS("result/malignant_withXHsample_harmony.rds")
 myeloid <- readRDS("result/myeloid_withXHsample_harmony.rds")
+BMDM <- readRDS("result/BMDM_withXHsample_harmony.rds")
 
 reference_matrix1 <- as.matrix(GetAssayData(BMDM, assay = "RNA", slot = "data"))
 reference_matrix2 <- as.matrix(GetAssayData(subset(myeloid, TAM_type != "BMDM"), assay = "RNA", slot = "data"))
@@ -321,7 +324,6 @@ dim(reference_matrix)
 
 write.table(reference_matrix, "reference/cybersort/single_cell_reference_matrix.tsv", sep = "\t", row.names = FALSE, col.names = TRUE, quote = FALSE)
 
-clinical_data
 # Merge CIBERSORTx results with clinical data
 cibersortx_results <- read.csv("result/CIBERSORTx_Job12_Results.csv")
 merged_data_cibersort <- cibersortx_results %>%
