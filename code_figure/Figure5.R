@@ -275,7 +275,10 @@ group <- factor(c("Erastin", "NC"))
 dge <- DGEList(counts = count_matrix, group = group)
 
 dge <- estimateCommonDisp(dge)
-et <- exactTest(dge, dispersion = 0.1)
+# exactTest's default pair is sorted factor levels (Erastin, then NC), so logFC
+# would be NC minus Erastin. Figure 4A's RNA logFC is Erastin minus NC
+# (positive = induced by Erastin). Keep that same contrast here.
+et <- exactTest(dge, pair = c("NC", "Erastin"), dispersion = 0.1)
 
 res_atac <- topTags(et, n = Inf)$table %>%
   tibble::rownames_to_column("region") %>%
