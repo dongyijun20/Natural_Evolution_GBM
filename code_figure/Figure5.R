@@ -298,6 +298,14 @@ plot_df <- merged %>%
     )
   )
 
+# Figure 4A builds `res`; a clean Figure5.R session does not inherit it.
+if (!exists("res") || !is.data.frame(res) || !all(c("gene_name", "logFC") %in% names(res))) {
+  if (!file.exists("tables/Fig4A_DE.tsv")) {
+    stop("Figure 5C needs bulk RNA-seq DE (`res` with gene_name, logFC). Run Figure 4A first (writes tables/Fig4A_DE.tsv).")
+  }
+  res <- read.table("tables/Fig4A_DE.tsv", header = TRUE, sep = "\t", stringsAsFactors = FALSE)
+}
+
 rna_logFC <- res %>%
   select(gene_name, logFC) %>%
   distinct() %>%
@@ -547,6 +555,14 @@ ordered_TFs <- hc$order
 motif_mat <- motif_mat[ordered_TFs,]
 gene_mat <- gene_mat[ordered_TFs,]
 
+# EnsDb gene ranges are created later for Cicero; load them here for promoter overlap.
+if (!exists("annotations") || !inherits(annotations, "GRanges")) {
+  library(EnsDb.Hsapiens.v86)
+  annotations <- GetGRangesFromEnsDb(ensdb = EnsDb.Hsapiens.v86)
+  seqlevels(annotations) <- paste0("chr", seqlevels(annotations))
+  genome(annotations) <- "hg38"
+  annotations <- keepStandardChromosomes(annotations, pruning.mode = "coarse")
+}
 SMF_tss <- annotations[annotations$gene_name %in% intersection]
 promoter_regions <- promoters(SMF_tss, upstream = 2000, downstream = 500)
 
@@ -555,7 +571,7 @@ motif_matrix <- motif_object@data[,rownames(motif_mat)]
 
 peak_gr <- granges(integrated[["peaks"]])
 names(peak_gr) <- rownames(integrated[["peaks"]])
-peaks_in_promoter <- subsetByOverlaps(peak_gr, SMF_promoter_region)
+peaks_in_promoter <- subsetByOverlaps(peak_gr, promoter_regions)
 
 motif_promoter_matrix <- motif_matrix[rownames(motif_matrix) %in% names(peaks_in_promoter), ]
 
@@ -570,10 +586,10 @@ motif_avg_score <- motif_promoter_matrix[, motif_keep]
 motif_score_df <- as.data.frame(as.matrix(motif_avg_score))
 motif_score_df$peak <- rownames(motif_promoter_matrix)
 
-peak_to_gene <- findOverlaps(peaks_in_promoter, SMF_promoter_region)
+peak_to_gene <- findOverlaps(peaks_in_promoter, promoter_regions)
 peak_gene_map <- data.frame(
   peak = names(peaks_in_promoter)[queryHits(peak_to_gene)],
-  gene = SMF_promoter_region$gene_name[subjectHits(peak_to_gene)]
+  gene = promoter_regions$gene_name[subjectHits(peak_to_gene)]
 )
 
 motif_score_long <- reshape2::melt(motif_score_df, id.vars = "peak", variable.name = "TF", value.name = "score")
@@ -753,8 +769,8 @@ link_end <- GRanges(
   ranges = IRanges(start = end(links), width = 1)
 )
 
-start_hits <- findOverlaps(link_start, promoter_peaks)
-end_hits <- findOverlaps(link_end, promoter_peaks)
+start_hits <- findOverlaps(link_start, promoter_peaks_nupr1)
+end_hits <- findOverlaps(link_end, promoter_peaks_nupr1)
 
 linked_idx <- unique(c(queryHits(start_hits), queryHits(end_hits)))
 nupr1_links <- links[linked_idx]
@@ -771,7 +787,7 @@ for (i in linked_idx_filtered) {
   e <- GRanges(seqnames = seqnames(this_link),
                ranges = IRanges(end(this_link), width = 1))
   
-  if (countOverlaps(s, promoter_peaks) > 0) {
+  if (countOverlaps(s, promoter_peaks_nupr1) > 0) {
     enhancer_peaks <- c(enhancer_peaks, e)
   } else {
     enhancer_peaks <- c(enhancer_peaks, s)
@@ -818,7 +834,7 @@ etv4_enhancer_peaks <- intersect(etv4_peaks, enhancer_peak_names)
 etv4_enhancer_gr <- granges(integrated[["peaks"]])[etv4_enhancer_peaks][1:4]
 etv4_enhancer_gr$color <- "forestgreen"
 
-promoter_peaks$color <- "red"
+promoter_peaks_nupr1$color <- "red"
 highlight_region <- c(etv4_enhancer_gr, promoter_peaks_nupr1)
 selected_links <- nupr1_links[c(5,6,7,3)]
 
@@ -1175,7 +1191,10 @@ write.table(top_acts_mat, file = "tables/Fig5B.tsv", quote = F, sep = "\t")
 write.table(integrated@meta.data[,c("grade","celltype")], file = "tables/Fig5C.tsv", quote = F, sep = "\t")
 write.table(integrated@reductions$umap@cell.embeddings, file = "tables/Fig5D.tsv", quote = F, sep = "\t")
 write.table(df_long1, file = "tables/Fig5E.tsv", quote = F, sep = "\t")
-write.table(df_long2, file = "tables/Fig5F.tsv", quote = F, sep = "\t")
+# df_long2 was never created; do not abort after Fig5A-E tables are written.
+if (exists("df_long2")) {
+  write.table(df_long2, file = "tables/Fig5F.tsv", quote = F, sep = "\t")
+}
 
 
 

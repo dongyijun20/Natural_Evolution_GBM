@@ -52,6 +52,10 @@ erastin_induced_genes <- res %>%
 
 intersection_refined <- intersect(BMDM_subcluster_markers, erastin_induced_genes)
 write.table(intersection_refined, file = "tables/TableS5_refined.tsv", quote = F, row.names = F)
+# Persist RNA-seq DE so Figure 5C can join ATAC logFC without needing `res` in the session.
+dir.create("tables", showWarnings = FALSE)
+de_cols <- intersect(c("gene_id", "gene_name", "logFC", "PValue", "FDR"), names(res))
+write.table(res[, de_cols, drop = FALSE], file = "tables/Fig4A_DE.tsv", quote = FALSE, sep = "\t", row.names = FALSE)
 
 library(ggplot2)
 library(ggrepel)
